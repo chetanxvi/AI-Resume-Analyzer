@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resume Analysis Results</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root { --ink:#17213b; --muted:#71809b; --line:#e7eaf3; --accent:#6546e8; }
+    body { background:#f5f6fb; color:var(--ink); }
+    .panel { box-shadow:0 12px 34px rgba(27,39,75,.055); border-color:var(--line)!important; }
+    .skill { display:inline-flex; margin:.2rem; border-radius:9999px; padding:.38rem .72rem; font-size:.78rem; font-weight:600; }
+    .report-layout { display:grid; grid-template-columns:245px minmax(0,1fr); gap:24px; align-items:start; }
+    .report-nav { position:sticky; top:20px; border:1px solid var(--line); border-radius:22px; background:#fff; padding:14px; box-shadow:0 12px 34px rgba(27,39,75,.05); }
+    .nav-label { padding:9px 12px 12px; color:#98a2b7; font-size:10px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
+    .report-tab { display:flex; width:100%; align-items:center; gap:11px; border:0; border-radius:12px; padding:12px; margin:3px 0; background:transparent; color:#66728a; text-align:left; font-size:13px; font-weight:650; cursor:pointer; transition:.18s ease; }
+    .report-tab:hover { background:#f5f3ff; color:#5636d7; } .report-tab:focus-visible, summary:focus-visible { outline:3px solid rgba(101,70,232,.28); outline-offset:2px; } summary::-webkit-details-marker { display:none; }
+    .report-tab.active { background:#eeeaff; color:#5636d7; box-shadow:inset 3px 0 #6546e8; }
+    .tab-icon { display:grid; width:29px; height:29px; flex:0 0 29px; place-items:center; border-radius:9px; background:#f2f3f8; font-size:14px; }
+    .report-tab.active .tab-icon { background:#fff; }
+    .report-content { min-width:0; }
+    .report-view { animation:fadeIn .22s ease; }
+    .report-view[hidden] { display:none !important; }
+    .view-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:0 0 16px; }
+    .view-heading p { color:var(--muted); font-size:13px; margin-top:4px; }
+    .section-kicker { color:#765de4; font-size:10px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
+    .mobile-section-select { display:none; }
+    @keyframes fadeIn { from { opacity:.45; transform:translateY(5px) } to { opacity:1; transform:none } }
+    @media(max-width:800px) { .report-layout { grid-template-columns:1fr; gap:14px; } .report-nav { position:static; padding:10px; } .report-nav-inner { display:flex; overflow-x:auto; gap:5px; } .nav-label { display:none; } .report-tab { white-space:nowrap; width:auto; padding:9px 11px; } .tab-icon { display:none; } .report-tab.active { box-shadow:inset 0 -3px #6546e8; } }
+    @media print { body { background:#fff; } .report-nav { display:none!important; } .report-layout { display:block; } .report-view { display:block!important; break-inside:avoid; margin-bottom:18px; } .report-view[hidden] { display:block!important; } .report-actions { display:none!important; } }
+  </style>
+</head>
+<body class="min-h-screen px-4 py-8 font-sans text-slate-800 sm:px-8">
+<main class="mx-auto max-w-7xl">
+  <header class="mb-8 text-center">
+    <p class="text-sm font-semibold uppercase tracking-[.18em] text-blue-700">Analysis complete</p>
+    <h1 class="mt-2 text-3xl font-extrabold tracking-tight text-blue-950 sm:text-4xl">Resume Match Report</h1>
+    <p class="mt-2 text-sm text-slate-600">Candidate profile, semantic similarity and job-skill comparison.</p>
+  </header>
+
+  <div class="report-layout">
+    <aside class="report-nav" aria-label="Report sections">
+      <div class="nav-label">Your report</div>
+      <nav class="report-nav-inner" id="reportNavigation"></nav>
+    </aside>
+    <div class="report-content" id="reportContent">
+
+  <section class="panel rounded-3xl border border-white bg-white p-6 sm:p-8">
+    <div class="grid gap-6 md:grid-cols-[190px_1fr] md:items-center">
+      <div class="mx-auto flex h-44 w-44 flex-col items-center justify-center rounded-full border-[11px] border-blue-100 bg-blue-50">
+        <span class="text-4xl font-extrabold text-blue-800">{{ match_score }}%</span>
+        <span class="mt-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Similarity</span>
+      </div>
+      <div>
+        <h2 class="text-xl font-bold text-slate-900">Semantic similarity score</h2>
+        <p class="mt-2 text-sm leading-6 text-slate-600">Cosine similarity between the resume and job-description embeddings. It is not a hiring probability or a validated ATS score.</p>
+        <div class="mt-4 h-3 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full bg-blue-600" style="width:{{ match_score }}%"></div></div>
+        <p class="mt-2 text-xs text-slate-500">This is the overall semantic similarity indicator. The supporting indicators below provide additional context; they are not added together to produce this score.</p>
+      </div>
+    </div>
+
+    <div class="mt-7 border-t border-slate-100 pt-6">
+      <div class="flex flex-wrap items-end justify-between gap-2">
+        <div><p class="text-xs font-bold uppercase tracking-[.15em] text-blue-700">Score breakdown</p>
+          <h3 class="mt-1 text-lg font-bold text-slate-900">What contributes to the assessment?</h3>
+          <p class="mt-1 text-sm text-slate-500">Separate diagnostic indicators that help interpret the overall result.</p>
+        </div>
+        <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">Not additive</span>
+      </div>
+
+      <div class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <article class="rounded-2xl border border-blue-100 bg-blue-50/60 p-4">
+          <p class="text-xs font-semibold uppercase tracking-wide text-blue-700">Semantic similarity</p>
+          <p class="mt-2 text-2xl font-extrabold text-blue-900">{{ match_score }}%</p>
+          <p class="mt-1 text-xs leading-5 text-slate-600">Meaning-level similarity between the resume and job description.</p>
+        </article>
+        <article class="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4">
+          <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700">Required-skill coverage</p>
+          <p class="mt-2 text-2xl font-extrabold text-emerald-900">{{ explainable_match.skill_coverage if explainable_match.skill_coverage is not none else 'N/A' }}{% if explainable_match.skill_coverage is not none %}%{% endif %}</p>
+          <p class="mt-1 text-xs leading-5 text-slate-600">{{ explainable_match.matched_skill_count }} of {{ explainable_match.required_skill_count }} required skills detected by phrase matching.</p>
+        </article>
+        <article class="rounded-2xl border border-violet-100 bg-violet-50/60 p-4">
+          <p class="text-xs font-semibold uppercase tracking-wide text-violet-700">Resume quality indicator</p>
+          <p class="mt-2 text-2xl font-extrabold text-violet-900">{{ resume_quality.score }}/100</p>
+          <p class="mt-1 text-xs leading-5 text-slate-600">Heuristic checks of structure and text patterns; separate from job-match similarity.</p>
+        </article>
+        <article class="rounded-2xl border border-amber-100 bg-amber-50/60 p-4">
+          <p class="text-xs font-semibold uppercase tracking-wide text-amber-700">Skills identified</p>
+          <p class="mt-2 text-2xl font-extrabold text-amber-900">{{ resume_skills|length }}</p>
+          <p class="mt-1 text-xs leading-5 text-slate-600">Configured skill terms found in the extracted resume text.</p>
+        </article>
+      </div>
+
+      {% set weighted = weighted_skill_analysis|default({}, true) %}
+      <div class="mt-5 rounded-2xl border border-indigo-100 bg-indigo-50/40 p-5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-[.15em] text-indigo-700">Weighted skill matching</p>
+            <h3 class="mt-1 text-lg font-bold text-slate-900">Skill coverage with requirement priority</h3>
+            <p class="mt-1 text-sm text-slate-600">Required skills carry more weight than preferred skills. This is separate from semantic similarity.</p>
+          </div>
+          <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-indigo-700">Rule-based indicator</span>
+        </div>
+        <div class="mt-4 grid gap-3 sm:grid-cols-2 {% if weighted.get('preferred_skill_coverage') is not none %}lg:grid-cols-3{% else %}lg:grid-cols-2{% endif %}">
+          <article class="rounded-xl border border-indigo-100 bg-white p-4">
+            <p class="text-xs font-semibold uppercase tracking-wide text-indigo-700">Weighted skill coverage</p>
+            <p class="mt-2 text-3xl font-extrabold text-indigo-900">{{ weighted.get('weighted_skill_coverage') if weighted.get('weighted_skill_coverage') is not none else 'N/A' }}{% if weighted.get('weighted_skill_coverage') is not none %}%{% endif %}</p>
+            <p class="mt-1 text-xs leading-5 text-slate-600">{{ weighted.earned_points|default(0) }} of {{ weighted.possible_points|default(0) }} weighted points earned.</p>
+          </article>
+          <article class="rounded-xl border border-emerald-100 bg-white p-4">
+            <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700">Required skill coverage</p>
+            <p class="mt-2 text-3xl font-extrabold text-emerald-900">{{ weighted.get('required_skill_coverage') if weighted.get('required_skill_coverage') is not none else 'N/A' }}{% if weighted.get('required_skill_coverage') is not none %}%{% endif %}</p>
+            <p class="mt-1 text-xs leading-5 text-slate-600">{{ weighted.matched_required_count|default(0) }} matched · {{ weighted.missing_required_count|default(0) }} missing · weight {{ weighted.required_weight|default(3) }} each.</p>
+          </article>
+          {% if weighted.get('preferred_skill_coverage') is not none %}
+          <article class="rounded-xl border border-violet-100 bg-white p-4">
+            <p class="text-xs font-semibold uppercase tracking-wide text-violet-700">Preferred skill coverage</p>
+            <p class="mt-2 text-3xl font-extrabold text-violet-900">{{ weighted.get('preferred_skill_coverage') }}%</p>
+            <p class="mt-1 text-xs leading-5 text-slate-600">{{ weighted.matched_preferred_count|default(0) }} matched · {{ weighted.missing_preferred_count|default(0) }} missing · weight {{ weighted.preferred_weight|default(1) }} each.</p>
+          </article>
+          {% endif %}
+        </div>
+        <details class="mt-4 rounded-xl border border-indigo-100 bg-white p-4">
+          <summary class="cursor-pointer font-bold text-indigo-900">How weighted coverage is calculated</summary>
+          <p class="mt-2 text-sm leading-6 text-slate-700">{{ weighted.formula|default('Weighted coverage uses the configured weights for required and preferred skills.') }}</p>
+          <p class="mt-2 text-xs leading-5 text-slate-500">This score depends on the skills detected by the configured phrase-matching vocabulary and on the required/preferred categories supplied to the analysis. For a standard job description without separate preferred-skill labels, detected job skills are treated as required. It is not an ATS score, hiring probability or validated prediction.</p>
+        </details>
+      </div>
+
+      <div class="mt-5 grid gap-4 lg:grid-cols-2">
+        <div class="rounded-xl border border-slate-200 p-4">
+          <h4 class="font-bold text-slate-900">How semantic similarity is calculated</h4>
+          <ol class="mt-3 space-y-3 text-sm text-slate-600">
+            <li class="flex gap-3"><span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-800">1</span><span><strong class="text-slate-800">Text extraction:</strong> the system extracts selectable text from the uploaded resume PDF and uses the supplied job description.</span></li>
+            <li class="flex gap-3"><span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-800">2</span><span><strong class="text-slate-800">Text embeddings:</strong> the SentenceTransformer model converts each text into a numerical vector representing semantic information.</span></li>
+            <li class="flex gap-3"><span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-800">3</span><span><strong class="text-slate-800">Cosine similarity:</strong> the system compares the direction of the two vectors. A higher value indicates closer semantic representation.</span></li>
+            <li class="flex gap-3"><span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-800">4</span><span><strong class="text-slate-800">Supporting checks:</strong> skill coverage and resume quality are calculated separately to add context to the result.</span></li>
+          </ol>
+        </div>
+        <div class="rounded-xl border border-slate-200 p-4">
+          <h4 class="font-bold text-slate-900">How to read these numbers</h4>
+          <div class="mt-3 space-y-3 text-sm leading-6 text-slate-600">
+            <p><strong class="text-slate-800">Semantic similarity:</strong> estimates how closely the resume and job description are represented in meaning by the embedding model. It is not the percentage of job requirements fulfilled.</p>
+            <p><strong class="text-slate-800">Required-skill coverage:</strong> matched required skills divided by total required skills, based on the project's configured phrase-matching vocabulary.</p>
+            <p><strong class="text-slate-800">Resume quality:</strong> a separate heuristic checklist. It does not increase or decrease the semantic similarity score.</p>
+            <p class="rounded-lg bg-amber-50 p-3 text-amber-900"><strong>Important:</strong> these indicators are not validated hiring predictions, and the separate values should not be summed or averaged into a new score.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel mt-6 rounded-2xl border border-cyan-100 bg-white p-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div><h2 class="text-xl font-bold text-slate-900">Explainable AI Matching</h2>
+      <p class="mt-1 text-sm text-slate-600">See the explicit resume evidence behind detected skill matches.</p></div>
+      <span class="rounded-full bg-cyan-50 px-3 py-1 text-sm font-bold text-cyan-800">{{ explainable_match.skill_coverage if explainable_match.skill_coverage is not none else 'N/A' }}% skill coverage</span>
+    </div>
+    <div class="mt-4 grid gap-3 sm:grid-cols-3">
+      <div class="rounded-xl bg-slate-50 p-4"><p class="text-2xl font-extrabold">{{ explainable_match.matched_skill_count }}</p><p class="text-xs text-slate-500">Matched required skills</p></div>
+      <div class="rounded-xl bg-slate-50 p-4"><p class="text-2xl font-extrabold">{{ explainable_match.missing_skill_count }}</p><p class="text-xs text-slate-500">Missing required skills</p></div>
+      <div class="rounded-xl bg-slate-50 p-4"><p class="text-2xl font-extrabold">{{ explainable_match.required_skill_count }}</p><p class="text-xs text-slate-500">Total required skills</p></div>
+    </div>
+    <details class="mt-5 group rounded-xl border border-emerald-100 bg-emerald-50/40 p-4" open>
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-3 font-bold text-emerald-900"><span>Matched-skill evidence <span class="ml-1 text-xs font-medium text-emerald-700">({{ explainable_match.evidence|length }} skills)</span></span><span class="transition group-open:rotate-180">⌄</span></summary>
+      {% if explainable_match.evidence %}<div class="mt-3 space-y-3">{% for item in explainable_match.evidence %}<article class="rounded-lg border border-emerald-100 bg-white p-4"><h4 class="font-semibold text-emerald-900">{{ item.skill }}</h4>{% for snippet in item.snippets %}<p class="mt-2 text-sm leading-6 text-slate-700">“{{ snippet }}”</p>{% endfor %}</article>{% endfor %}</div>
+      {% else %}<p class="mt-3 text-sm text-slate-500">No explicit matched-skill sentence evidence was found in the extracted resume text.</p>{% endif %}
+    </details>
+    <details class="mt-3 rounded-xl border border-indigo-100 bg-indigo-50/50 p-4"><summary class="cursor-pointer font-bold text-indigo-900">How to interpret the match indicators</summary><p class="mt-3 text-sm leading-6 text-slate-700">{{ explainable_match.interpretation }} Skill coverage is the proportion of listed required skills found by exact phrase matching; it is separate from semantic similarity. The evidence shows where a phrase was detected; it does not show which words caused the transformer model's score.</p></details>
+  </section>
+
+  {% set evidence_report = skill_evidence_report|default({}, true) %}
+  <section class="panel mt-6 rounded-2xl border border-indigo-100 bg-white p-6" data-report-title="Evidence-Based Skill Matching">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-[.15em] text-indigo-700">Evidence review</p>
+        <h2 class="mt-1 text-xl font-bold text-slate-900">Evidence-Based Skill Matching</h2>
+        <p class="mt-1 text-sm text-slate-600">Every target skill is paired with the resume text that supports its classification.</p>
+      </div>
+      <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">{{ evidence_report.get('total', 0) }} skills reviewed</span>
+    </div>
+    <div class="mt-4 grid gap-3 sm:grid-cols-3">
+      <div class="rounded-xl border border-emerald-100 bg-emerald-50/60 p-4"><p class="text-2xl font-extrabold text-emerald-800">{{ evidence_report.get('matched_count', 0) }}</p><p class="text-xs font-semibold text-emerald-800">Matched · explicit phrase</p></div>
+      <div class="rounded-xl border border-amber-100 bg-amber-50/60 p-4"><p class="text-2xl font-extrabold text-amber-800">{{ evidence_report.get('partial_count', 0) }}</p><p class="text-xs font-semibold text-amber-800">Partial · related wording</p></div>
+      <div class="rounded-xl border border-rose-100 bg-rose-50/60 p-4"><p class="text-2xl font-extrabold text-rose-800">{{ evidence_report.get('missing_count', 0) }}</p><p class="text-xs font-semibold text-rose-800">Missing · no evidence found</p></div>
+    </div>
+    {% if evidence_report.get('items') %}
+    <div class="mt-5 space-y-3">
+      {% for item in evidence_report.get('items', []) %}
+      <article class="rounded-xl border border-slate-200 p-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="font-bold text-slate-900">{{ item.skill }}</h3>
+          <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{{ item.category }}</span>
+          {% if item.status == 'Matched' %}
+            <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">Matched</span>
+          {% elif item.status == 'Partial' %}
+            <span class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">Partial</span>
+          {% else %}
+            <span class="rounded-full bg-rose-100 px-2.5 py-1 text-xs font-bold text-rose-800">Missing</span>
+          {% endif %}
+        </div>
+        <p class="mt-2 text-xs leading-5 text-slate-500">{{ item.reason }}</p>
+        {% for snippet in item.snippets %}
+          <p class="mt-3 rounded-lg bg-slate-50 p-3 text-sm leading-6 text-slate-700">“{{ snippet }}”</p>
+        {% endfor %}
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+      <p class="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">No target skills were available for evidence review. Check the job description or selected role profile.</p>
+    {% endif %}
+    <details class="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+      <summary class="cursor-pointer font-bold text-slate-800">How are Matched, Partial and Missing determined?</summary>
+      <p class="mt-2 text-sm leading-6 text-slate-600">{{ evidence_report.get('method_note', 'Classifications are based on lexical evidence in extracted resume text.') }}</p>
+      <p class="mt-2 text-xs leading-5 text-amber-800">Important: Partial is a word-overlap signal, not proof of equivalent skill. Missing means no evidence was found in the extracted text; it does not prove the candidate lacks the skill. None of these labels measures proficiency.</p>
+    </details>
+  </section>
+
+  <section class="panel mt-6 rounded-2xl border border-white bg-white p-6">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="text-xl font-bold text-slate-900">Candidate profile</h2>
+        <p class="mt-1 text-xs text-slate-500">Automatically extracted from selectable PDF text. Check these details for accuracy.</p>
+      </div>
+      <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">Heuristic extraction</span>
+    </div>
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {% for label, value in [
+        ('Candidate name', candidate_profile.name),
+        ('Email', candidate_profile.email),
+        ('Phone', candidate_profile.phone),
+        ('Degree / qualification', candidate_profile.degree),
+        ('Institution', candidate_profile.college),
+        ('Graduation year', candidate_profile.graduation_year),
+        ('Experience stated', candidate_profile.experience)
+      ] %}
+      <div class="rounded-xl bg-slate-50 p-4">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ label }}</p>
+        <p class="mt-1 break-words text-sm font-semibold text-slate-800">{{ value if value else 'Not detected' }}</p>
+      </div>
+      {% endfor %}
+    </div>
+    {% if candidate_profile.education_details %}
+    <div class="mt-5">
+      <h3 class="font-semibold text-slate-800">Education text detected</h3>
+      <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600">{% for line in candidate_profile.education_details %}<li>{{ line }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+    {% if candidate_profile.experience_details %}
+    <div class="mt-5">
+      <h3 class="font-semibold text-slate-800">Experience text detected</h3>
+      <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600">{% for line in candidate_profile.experience_details %}<li>{{ line }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+    {% if candidate_profile.project_details %}
+    <div class="mt-5">
+      <h3 class="font-semibold text-slate-800">Project text detected</h3>
+      <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600">{% for line in candidate_profile.project_details %}<li>{{ line }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+  </section>
+
+
+  <section class="panel mt-6 rounded-2xl border border-white bg-white p-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-xl font-bold text-slate-900">Resume quality evaluation</h2>
+        <p class="mt-1 text-xs text-slate-500">A transparent checklist based on text patterns—not an ATS rating.</p>
+      </div>
+      <div class="rounded-2xl bg-violet-50 px-5 py-3 text-center">
+        <p class="text-3xl font-extrabold text-violet-800">{{ resume_quality.score }}/100</p>
+        <p class="text-xs font-semibold text-violet-700">Quality indicator</p>
+      </div>
+    </div>
+    <div class="mt-5 space-y-4">
+      {% for check in resume_quality.checks %}
+      <div>
+        <div class="mb-1 flex items-center justify-between gap-3 text-sm">
+          <span class="font-semibold text-slate-800">{{ check.name }}</span>
+          <span class="font-bold text-slate-700">{{ check.score }}/{{ check.max }}</span>
+        </div>
+        <div class="h-2.5 overflow-hidden rounded-full bg-slate-100">
+          <div class="h-full rounded-full bg-violet-600" style="width:{{ (check.score / check.max * 100) if check.max else 0 }}%"></div>
+        </div>
+        <p class="mt-1 text-xs text-slate-500">{{ check.detail }}</p>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="mt-5 grid gap-4 sm:grid-cols-2">
+      <div class="rounded-xl bg-emerald-50 p-4">
+        <h3 class="font-semibold text-emerald-900">Sections detected</h3>
+        <p class="mt-2 text-sm text-emerald-800">{{ resume_quality.found_sections|join(', ') if resume_quality.found_sections else 'None detected' }}</p>
+      </div>
+      <div class="rounded-xl bg-amber-50 p-4">
+        <h3 class="font-semibold text-amber-900">Sections not detected</h3>
+        <p class="mt-2 text-sm text-amber-800">{{ resume_quality.missing_sections|join(', ') if resume_quality.missing_sections else 'All common sections detected' }}</p>
+      </div>
+    </div>
+    {% if resume_quality.recommendations %}
+    <div class="mt-5 rounded-xl border border-violet-100 bg-violet-50 p-4">
+      <h3 class="font-semibold text-violet-900">Quality improvement actions</h3>
+      <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-violet-950">
+        {% for item in resume_quality.recommendations %}<li>{{ item }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+    <p class="mt-4 text-xs leading-5 text-slate-500">Scoring uses simple heuristics: section headings, contact patterns, word count, action verbs, number-like expressions and project-section text. It does not assess truthfulness, writing quality, design, ATS compatibility or candidate ability. Review the original resume.</p>
+  </section>
+
+
+  <section class="panel mt-6 rounded-2xl border border-white bg-white p-6">
+    <div>
+      <h2 class="text-xl font-bold text-slate-900">Resume content improvement</h2>
+      <p class="mt-1 text-xs text-slate-500">Flags generic wording and vague contribution statements for your review.</p>
+    </div>
+    <div class="mt-4 grid gap-3 sm:grid-cols-3">
+      <div class="rounded-xl bg-slate-50 p-4">
+        <p class="text-2xl font-extrabold text-slate-800">{{ content_review.bullet_count }}</p>
+        <p class="text-xs text-slate-500">Bullet-style statements detected</p>
+      </div>
+      <div class="rounded-xl bg-amber-50 p-4">
+        <p class="text-2xl font-extrabold text-amber-800">{{ content_review.phrase_findings|length }}</p>
+        <p class="text-xs text-amber-700">Generic phrases flagged</p>
+      </div>
+      <div class="rounded-xl bg-rose-50 p-4">
+        <p class="text-2xl font-extrabold text-rose-800">{{ content_review.vague_bullets|length }}</p>
+        <p class="text-xs text-rose-700">Vague contribution bullets</p>
+      </div>
+    </div>
+
+    {% if content_review.phrase_findings %}
+    <div class="mt-5">
+      <h3 class="font-semibold text-slate-900">Generic wording to review</h3>
+      <div class="mt-2 space-y-3">
+        {% for item in content_review.phrase_findings %}
+        <div class="rounded-xl border border-amber-100 bg-amber-50 p-4">
+          <p class="text-sm font-bold text-amber-900">“{{ item.phrase }}”</p>
+          <p class="mt-1 text-xs text-slate-600">{{ item.example }}</p>
+          <p class="mt-2 text-sm text-slate-800">{{ item.advice }}</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if content_review.vague_bullets %}
+    <div class="mt-5">
+      <h3 class="font-semibold text-slate-900">Contribution statements to strengthen</h3>
+      <div class="mt-2 space-y-3">
+        {% for item in content_review.vague_bullets %}
+        <div class="rounded-xl border border-rose-100 bg-rose-50 p-4">
+          <p class="text-sm text-slate-700">{{ item.text }}</p>
+          <p class="mt-2 text-sm font-medium text-rose-900">{{ item.advice }}</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if content_review.recommendations %}
+    <div class="mt-5 rounded-xl bg-indigo-50 p-4">
+      <h3 class="font-semibold text-indigo-900">Suggested next edits</h3>
+      <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-indigo-950">
+        {% for item in content_review.recommendations %}<li>{{ item }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+    <p class="mt-4 text-xs leading-5 text-slate-500">These are writing prompts, not automatic corrections. The system does not invent achievements or verify claims. Only include details that are true and that you can explain.</p>
+  </section>
+
+
+  <section class="panel mt-6 rounded-2xl border border-amber-100 bg-white p-6">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h2 class="text-xl font-bold text-slate-900">Skill Gap Analysis</h2>
+        <p class="mt-1 text-sm text-slate-600">Includes missing skills from your target role and the AI-recommended career paths. These are learning suggestions, not verified hiring requirements.</p>
+      </div>
+      <span class="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">{{ skill_gaps|length }} potential gap(s)</span>
+    </div>
+
+    {% if skill_gaps %}
+    <div class="mt-5 space-y-4">
+      {% for gap in skill_gaps %}
+      <article class="rounded-xl border border-slate-200 p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-bold text-slate-900">{{ gap.skill }}</h3>
+          {% if gap.priority == 'High' %}
+          <span class="rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-800">High priority</span>
+          {% elif gap.priority == 'Low' %}
+          <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">Low priority</span>
+          {% else %}
+          <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">Medium priority</span>
+          {% endif %}
+        </div>
+        <p class="mt-3 text-sm leading-6 text-slate-600">{{ gap.reason }}</p>
+        <div class="mt-3 rounded-lg bg-blue-50 p-3">
+          <p class="text-xs font-bold uppercase tracking-wide text-blue-800">Suggested learning action</p>
+          <p class="mt-1 text-sm leading-6 text-blue-950">{{ gap.learning_action }}</p>
+          <p class="mt-2 text-xs text-blue-800"><strong>Learning resource:</strong> {{ gap.resource }}</p>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="mt-4 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900">
+      No gaps were detected by the current phrase-matching checks. This does not prove that every role requirement is met.
+    </div>
+    {% endif %}
+    <p class="mt-4 text-xs leading-5 text-slate-500">Priority levels are heuristic guidance based on broad skill categories, not employer-defined importance. A skill may be present under a different name or wording and still be missed. Only add a skill to your resume if you genuinely have it.</p>
+  </section>
+
+
+  <section class="panel mt-6 rounded-2xl border border-indigo-100 bg-white p-6">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div><h2 class="text-xl font-bold text-slate-900">AI Job Recommendations</h2>
+      <p class="mt-1 text-sm text-slate-600">Gemini dynamically generates career paths from this resume; RoBERTa ranks their semantic relevance. No fixed role catalogue is used.</p></div>
+      <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-800">Top {{ job_role_recommendations|length }} roles</span>
+    </div>
+    {% if role_recommendation_error %}<p class="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-900">Gemini did not return AI-generated recommendations. No predefined recommendations are substituted. {{ role_recommendation_error }}</p>{% endif %}
+    {% if job_role_recommendations %}
+    <div class="mt-5 grid gap-3 md:grid-cols-2">
+      {% for item in job_role_recommendations %}
+      <article class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+        <div class="flex items-center justify-between gap-2"><h3 class="font-bold text-slate-900">{{ loop.index }}. {{ item.role }}</h3><span class="rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold text-indigo-800">{{ item.similarity }}%</span></div>
+        <div class="mt-3 h-2 overflow-hidden rounded-full bg-slate-200"><div class="h-full rounded-full bg-indigo-600" style="width:{{ item.similarity }}%"></div></div>
+        {% if item.description %}<p class="mt-3 text-sm text-slate-700">{{ item.description }}</p>{% endif %}
+        {% if item.reason %}<p class="mt-2 text-xs leading-5 text-slate-600"><strong>Why suggested:</strong> {{ item.reason }}</p>{% endif %}
+        <p class="mt-3 text-xs text-slate-500">For the consolidated resume and job skill lists, open <strong>Skills Inventory</strong>. Role-specific learning priorities are shown in <strong>Skill Gap Analysis</strong>.</p>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}<p class="mt-4 text-sm text-slate-500">No AI-generated role recommendations are available for this analysis.</p>{% endif %}
+    <p class="mt-4 text-xs leading-5 text-slate-500">AI recommendations are career suggestions, not live vacancies or proof of qualification. Similarity is not a hiring probability.</p>
+  </section>
+
+  {% if role_error %}
+  <section class="mt-6 rounded-2xl border border-rose-200 bg-rose-50 p-5">
+    <h3 class="font-bold text-rose-900">Custom role analysis unavailable</h3>
+    <p class="mt-2 text-sm text-rose-800">{{ role_error }}</p>
+    <p class="mt-2 text-xs text-rose-700">Your standard resume analysis is still available above. Check the API key, quota and network connection, then try again.</p>
+  </section>
+  {% endif %}
+
+  {% if custom_role_analysis %}
+  <section class="panel mt-6 rounded-2xl border border-violet-200 bg-white p-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div><p class="text-xs font-bold uppercase tracking-wider text-violet-700">Dynamic AI role analysis</p><h2 class="mt-1 text-xl font-bold text-slate-900">{{ custom_role_analysis.role_title }}</h2></div>
+      <div class="rounded-xl bg-violet-50 px-4 py-3 text-center"><p class="text-2xl font-extrabold text-violet-800">{{ custom_role_analysis.similarity }}%</p><p class="text-xs font-semibold text-violet-700">Semantic similarity</p></div>
+    </div>
+    <p class="mt-4 text-sm leading-6 text-slate-700">{{ custom_role_analysis.role_summary }}</p>
+    <div class="mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-4">
+      <p class="text-sm leading-6 text-violet-950">This section focuses on the role description and responsibilities. All detected, required, matched and missing skill lists are consolidated in the <strong>Skills Inventory</strong> section to avoid repeating the same information throughout the report.</p>
+    </div>
+    <details class="mt-4 rounded-xl border border-violet-100 bg-violet-50/40 p-4" open><summary class="cursor-pointer font-bold text-violet-900">Explore responsibilities and role context</summary><ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-700">{% for item in custom_role_analysis.responsibilities %}<li>{{ item }}</li>{% endfor %}</ul>{% if custom_role_analysis.caveats %}<ul class="mt-3 list-disc pl-5 text-xs text-slate-500">{% for item in custom_role_analysis.caveats %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}</details>
+    <p class="mt-4 text-xs leading-5 text-slate-500">{{ custom_role_analysis.seniority_context }}. AI-generated role descriptions may be incomplete or inaccurate. Skills are consolidated in the Skills Inventory section; synonyms or implied experience may be missed. Preferred skills are optional; the main Skill Gap Analysis uses required skills only. Semantic similarity is not a hiring probability.</p>
+  </section>
+  {% endif %}
+
+  <section class="mt-6 grid gap-5 md:grid-cols-2" data-report-title="Skills Inventory">
+    <div class="panel rounded-2xl bg-white p-6">
+      <h2 class="font-bold text-slate-900">Skills Inventory · Resume skills <span class="float-right rounded-full bg-slate-100 px-2.5 py-1 text-xs">{{ resume_skills|length }}</span></h2>
+      <div class="mt-4">{% for skill in resume_skills %}<span class="skill bg-slate-100 text-slate-700">{{ skill }}</span>{% else %}<p class="text-sm text-slate-500">No configured skills detected.</p>{% endfor %}</div>
+    </div>
+    <div class="panel rounded-2xl bg-white p-6">
+      <h2 class="font-bold text-slate-900">Job-required skills <span class="float-right rounded-full bg-blue-50 px-2.5 py-1 text-xs">{{ required_skills|length }}</span></h2>
+      <div class="mt-4">{% for skill in required_skills %}<span class="skill bg-blue-50 text-blue-800">{{ skill }}</span>{% else %}<p class="text-sm text-slate-500">No configured skills detected.</p>{% endfor %}</div>
+    </div>
+    <div class="panel rounded-2xl border border-emerald-100 bg-emerald-50/70 p-6">
+      <h2 class="font-bold text-emerald-900">Matched required skills <span class="float-right rounded-full bg-emerald-100 px-2.5 py-1 text-xs">{{ matched_skills|length }}</span></h2>
+      <div class="mt-4">{% for skill in matched_skills %}<span class="skill bg-white text-emerald-800">{{ skill }}</span>{% else %}<p class="text-sm text-emerald-900">No overlap detected.</p>{% endfor %}</div>
+    </div>
+    <div class="panel rounded-2xl border border-rose-100 bg-rose-50/70 p-6">
+      <h2 class="font-bold text-rose-900">Missing required skills <span class="float-right rounded-full bg-rose-100 px-2.5 py-1 text-xs">{{ missing_skills|length }}</span></h2>
+      <div class="mt-4">{% for skill in missing_skills %}<span class="skill bg-white text-rose-800">{{ skill }}</span>{% else %}<p class="text-sm text-rose-900">No missing configured skills identified.</p>{% endfor %}</div>
+    </div>
+  </section>
+
+  <section class="panel mt-6 rounded-2xl border border-amber-200 bg-white p-6">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-[.15em] text-amber-700">Personalized action plan</p>
+        <h2 class="mt-1 text-xl font-bold text-slate-900">Recommendations for this resume</h2>
+        <p class="mt-1 text-sm text-slate-600">Generated from this resume's detected skill gaps, quality checks and content findings.</p>
+      </div>
+      <span class="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">Resume-specific</span>
+    </div>
+    <div class="mt-5 space-y-3">
+      {% if missing_skills %}
+      <article class="rounded-xl border border-rose-100 bg-rose-50/60 p-4">
+        <p class="text-xs font-bold uppercase tracking-wide text-rose-700">Priority 1 · Job alignment</p>
+        <h3 class="mt-1 font-bold text-slate-900">Address the required skills not detected</h3>
+        <p class="mt-1 text-sm leading-6 text-slate-700">The current comparison did not find these configured job skills in the resume: <strong>{{ missing_skills|join(', ') }}</strong>. If you genuinely have these skills, add evidence in the relevant project or experience bullets. If not, prioritize learning the most relevant ones rather than listing them without evidence.</p>
+      </article>
+      {% else %}
+      <article class="rounded-xl border border-emerald-100 bg-emerald-50/60 p-4">
+        <p class="text-xs font-bold uppercase tracking-wide text-emerald-700">Job alignment</p>
+        <h3 class="mt-1 font-bold text-slate-900">No configured required-skill gaps detected</h3>
+        <p class="mt-1 text-sm text-slate-700">Keep the skills supported by concrete project or work examples. Phrase matching can miss synonyms, so review the job description manually as well.</p>
+      </article>
+      {% endif %}
+
+      {% if resume_quality.missing_sections %}
+      <article class="rounded-xl border border-violet-100 bg-violet-50/60 p-4">
+        <p class="text-xs font-bold uppercase tracking-wide text-violet-700">Priority 2 · Resume structure</p>
+        <h3 class="mt-1 font-bold text-slate-900">Review sections not detected</h3>
+        <p class="mt-1 text-sm text-slate-700">The parser did not identify: <strong>{{ resume_quality.missing_sections|join(', ') }}</strong>. Add a section only when you have relevant information to include; alternatively, check whether the section uses an unusual heading.</p>
+      </article>
+      {% endif %}
+
+      {% if content_review.phrase_findings %}
+      <article class="rounded-xl border border-amber-100 bg-amber-50/60 p-4">
+        <p class="text-xs font-bold uppercase tracking-wide text-amber-700">Priority 3 · Writing clarity</p>
+        <h3 class="mt-1 font-bold text-slate-900">Replace generic wording with specific evidence</h3>
+        <p class="mt-1 text-sm text-slate-700">{{ content_review.phrase_findings|length }} generic phrase(s) were flagged. Rewrite them to explain what you built, which tools you used, your contribution and the verifiable outcome.</p>
+      </article>
+      {% endif %}
+
+      {% if content_review.vague_bullets %}
+      <article class="rounded-xl border border-orange-100 bg-orange-50/60 p-4">
+        <p class="text-xs font-bold uppercase tracking-wide text-orange-700">Priority 4 · Evidence</p>
+        <h3 class="mt-1 font-bold text-slate-900">Make contribution statements more concrete</h3>
+        <p class="mt-1 text-sm text-slate-700">{{ content_review.vague_bullets|length }} bullet(s) appear vague. State the problem, your individual action, the technology involved and a measurable result where one can be truthfully supported.</p>
+      </article>
+      {% endif %}
+
+      {% if match_score < 40 %}
+      <article class="rounded-xl border border-blue-100 bg-blue-50/60 p-4">
+        <p class="text-xs font-bold uppercase tracking-wide text-blue-700">Job-description alignment</p>
+        <h3 class="mt-1 font-bold text-slate-900">Tailor the resume more closely to the target role</h3>
+        <p class="mt-1 text-sm text-slate-700">The semantic similarity indicator is relatively low. Reorder the most relevant, truthful experience and projects, and use the job description's terminology where it accurately describes your work.</p>
+      </article>
+      {% elif match_score < 65 %}
+      <article class="rounded-xl border border-blue-100 bg-blue-50/60 p-4">
+        <p class="text-xs font-bold uppercase tracking-wide text-blue-700">Job-description alignment</p>
+        <h3 class="mt-1 font-bold text-slate-900">Strengthen the evidence for the target role</h3>
+        <p class="mt-1 text-sm text-slate-700">The semantic similarity indicator suggests partial textual alignment. Make relevant projects and experience easier to find and explain the technologies and outcomes clearly.</p>
+      </article>
+      {% else %}
+      <article class="rounded-xl border border-blue-100 bg-blue-50/60 p-4">
+        <p class="text-xs font-bold uppercase tracking-wide text-blue-700">Job-description alignment</p>
+        <h3 class="mt-1 font-bold text-slate-900">Preserve the strong alignment and verify the details</h3>
+        <p class="mt-1 text-sm text-slate-700">The semantic similarity indicator is relatively strong. Check that every relevant claim is accurate and supported by specific experience or project evidence.</p>
+      </article>
+      {% endif %}
+
+      {% if not missing_skills and not resume_quality.missing_sections and not content_review.phrase_findings and not content_review.vague_bullets %}
+      <article class="rounded-xl border border-emerald-100 bg-emerald-50/60 p-4">
+        <h3 class="font-bold text-slate-900">No major automated edits were flagged</h3>
+        <p class="mt-1 text-sm text-slate-700">Review the original resume for accuracy, readability and role relevance. Automated checks cannot assess every aspect of a strong application.</p>
+      </article>
+      {% endif %}
+    </div>
+    <p class="mt-4 text-xs leading-5 text-slate-500">These actions are generated from the current analysis signals. They are guidance, not proof that a candidate lacks a skill. Never add experience, tools or results that you cannot substantiate.</p>
+  </section>
+
+  <section class="panel mt-6 rounded-2xl border border-slate-200 bg-white p-6">
+    <div>
+      <p class="text-xs font-bold uppercase tracking-[.15em] text-slate-500">System transparency</p>
+      <h2 class="mt-1 text-xl font-bold text-slate-900">Limitations & analysis warnings</h2>
+      <p class="mt-1 text-sm text-slate-600">The system-wide limitations apply to every resume. The warnings below are specific to this analysis.</p>
+    </div>
+    <div class="mt-5 grid gap-4 lg:grid-cols-2">
+      <div class="rounded-xl bg-slate-50 p-4">
+        <h3 class="font-bold text-slate-900">System limitations</h3>
+        <ul class="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-600">
+          <li>Semantic similarity measures text-embedding similarity; it is not a hiring probability or validated ATS score.</li>
+          <li>Skill detection relies on a configured vocabulary and phrase matching, so synonyms and implied experience may be missed.</li>
+          <li>Resume quality and section checks are heuristic indicators, not expert evaluations of candidate ability.</li>
+          <li>Candidate details are extracted from selectable PDF text; scanned PDFs may require OCR, which may not be available.</li>
+          <li>Extracted details and AI-generated role guidance can be incomplete. Verify the report against the original resume and job description.</li>
+        </ul>
+      </div>
+      <div class="rounded-xl border border-amber-100 bg-amber-50/50 p-4">
+        <h3 class="font-bold text-amber-900">Warnings for this resume</h3>
+        <ul class="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-700">
+          {% if not candidate_profile.email %}<li>No email address was detected in the extracted resume text.</li>{% endif %}
+          {% if not candidate_profile.phone %}<li>No phone number was detected in the extracted resume text.</li>{% endif %}
+          {% if resume_quality.missing_sections %}<li>These common sections were not detected: {{ resume_quality.missing_sections|join(', ') }}.</li>{% endif %}
+          {% if missing_skills %}<li>{{ missing_skills|length }} configured job-required skill(s) were not found by phrase matching.</li>{% endif %}
+          {% if content_review.phrase_findings %}<li>{{ content_review.phrase_findings|length }} generic phrase(s) were flagged for review.</li>{% endif %}
+          {% if content_review.vague_bullets %}<li>{{ content_review.vague_bullets|length }} potentially vague contribution bullet(s) were flagged.</li>{% endif %}
+          {% if not candidate_profile.project_details %}<li>No project details were confidently extracted. This may reflect formatting or section-heading differences.</li>{% endif %}
+          {% if candidate_profile.email and candidate_profile.phone and not resume_quality.missing_sections and not missing_skills and not content_review.phrase_findings and not content_review.vague_bullets and candidate_profile.project_details %}<li>No warnings were triggered by the current automated checks. This does not guarantee the resume is error-free.</li>{% endif %}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+
+    </div>
+  </div>
+
+  <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row report-actions">
+    <a href="{{ url_for('download_report') }}" class="rounded-xl bg-emerald-700 px-6 py-3 text-sm font-bold text-white hover:bg-emerald-800">Download PDF Report</a>
+    <a href="{{ url_for('index') }}" class="rounded-xl bg-blue-700 px-6 py-3 text-sm font-bold text-white hover:bg-blue-800">Analyze another resume</a>
+    <button onclick="window.print()" class="rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Print report</button>
+  </div>
+  <footer class="mt-8 text-center text-xs text-slate-500">AI Resume Analyzer · Assistive analysis, not an automated hiring decision.</footer>
+</main>
+
+<script>
+(() => {
+  const content = document.getElementById('reportContent');
+  const nav = document.getElementById('reportNavigation');
+  if (!content || !nav) return;
+
+  // Each top-level report section is one independent page in the report.
+  const sections = Array.from(content.children).filter(
+    element => element.tagName === 'SECTION'
+  );
+
+  const getTitle = (section, index) => {
+    if (section.dataset.reportTitle) return section.dataset.reportTitle;
+    if (index === 0) return 'Overview';
+
+    const heading = section.querySelector('h2, h3');
+    const raw = heading ? heading.textContent.replace(/\\s+/g, ' ').trim() : '';
+    const value = raw.toLowerCase();
+
+    if (value.includes('explainable')) return 'Explainable AI';
+    if (value.includes('candidate profile')) return 'Candidate Profile';
+    if (value.includes('resume quality')) return 'Resume Quality';
+    if (value.includes('content improvement')) return 'Content Review';
+    if (value.includes('skill gap')) return 'Skill Gap Analysis';
+    if (value.includes('job recommendations')) return 'AI Job Recommendations';
+    if (value.includes('dynamic ai role')) return 'Custom Role Analysis';
+    if (value.includes('custom role')) return 'Role Analysis Status';
+    if (value.includes('skills inventory') || value.includes('skills found in resume')) return 'Skills Inventory';
+    if (value.includes('recommendations')) return 'Recommendations';
+    if (value.includes('limitations')) return 'Limitations';
+    return raw || 'Additional Analysis';
+  };
+
+  const icons = ['◫','✧','♙','▤','✎','⌁','◎','◇','☷','↗','ⓘ'];
+  const tabs = [];
+
+  function activate(index) {
+    sections.forEach((section, i) => {
+      const isActive = i === index;
+      section.hidden = !isActive;
+      section.style.display = isActive ? '' : 'none';
+    });
+
+    tabs.forEach((tab, i) => {
+      const isActive = i === index;
+      tab.classList.toggle('active', isActive);
+      tab.setAttribute('aria-current', isActive ? 'page' : 'false');
+    });
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  sections.forEach((section, index) => {
+    const title = getTitle(section, index);
+    section.classList.add('report-view');
+    section.hidden = index !== 0;
+    section.style.display = index === 0 ? '' : 'none';
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'report-tab' + (index === 0 ? ' active' : '');
+    button.innerHTML = `<span class="tab-icon">${icons[index % icons.length]}</span><span>${title}</span>`;
+    button.setAttribute('aria-current', index === 0 ? 'page' : 'false');
+    button.addEventListener('click', () => activate(index));
+    nav.appendChild(button);
+    tabs.push(button);
+  });
+})();
+</script>
+</body>
+</html>

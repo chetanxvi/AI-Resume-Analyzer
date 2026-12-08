@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Resume Analyzer | Professional Resume Intelligence</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root{--ink:#17213b;--muted:#64748b;--line:#e7eaf3;--brand:#6045df}
+    body{background:radial-gradient(ellipse at 8% 0%,#e8eaff 0,transparent 36%),radial-gradient(ellipse at 95% 12%,#e4f4ff 0,transparent 32%),#f7f8fc;color:var(--ink)}
+    .glass{background:rgba(255,255,255,.92);box-shadow:0 22px 60px rgba(34,43,91,.09);border:1px solid rgba(255,255,255,.9)}
+    .field:focus{outline:0;border-color:#8069ef;box-shadow:0 0 0 4px rgba(96,69,223,.12)}
+    .dropzone{border:1.5px dashed #c7c9df;background:#fafaff;transition:.2s}.dropzone:hover,.dropzone.drag{border-color:#7055e8;background:#f5f2ff}
+    .primary{background:linear-gradient(110deg,#6548e8,#4932c4);box-shadow:0 10px 22px rgba(91,65,214,.22)}
+  </style>
+</head>
+<body class="min-h-screen font-sans">
+  <nav class="border-b border-white/70 bg-white/75 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
+      <a href="{{ url_for('index') }}" class="flex items-center gap-3"><span class="grid h-10 w-10 place-items-center rounded-xl bg-violet-700 text-xl text-white">✦</span><span class="text-lg font-extrabold tracking-tight text-slate-900">Resume<span class="text-violet-700">IQ</span></span></a>
+      <div class="flex items-center gap-5 text-sm font-semibold text-slate-600"><a href="#how-it-works" class="hover:text-violet-700">How it works</a><a href="{{ url_for('history') }}" class="hover:text-violet-700">History</a></div>
+    </div>
+  </nav>
+  <main class="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:py-14">
+    <div class="grid items-center gap-10 lg:grid-cols-[1.02fr_.98fr]">
+      <section>
+        <span class="inline-flex items-center gap-2 rounded-full border border-violet-100 bg-white/80 px-4 py-2 text-xs font-bold uppercase tracking-[.15em] text-violet-700"><span class="h-2 w-2 rounded-full bg-emerald-500"></span> AI-powered resume intelligence</span>
+        <h1 class="mt-6 max-w-2xl text-4xl font-black leading-[1.08] tracking-tight text-slate-950 sm:text-5xl xl:text-6xl">Make your next career move with <span class="text-violet-700">clarity.</span></h1>
+        <p class="mt-5 max-w-xl text-base leading-7 text-slate-600">Understand how your resume aligns with a role, discover skill gaps, and get practical recommendations from one focused analysis.</p>
+        <div class="mt-8 grid max-w-xl gap-3 sm:grid-cols-3">
+          <div class="rounded-2xl border border-white bg-white/80 p-4"><div class="text-xl text-violet-700">◉</div><p class="mt-2 text-sm font-bold text-slate-900">Semantic match</p><p class="mt-1 text-xs leading-5 text-slate-500">Meaning-based comparison</p></div>
+          <div class="rounded-2xl border border-white bg-white/80 p-4"><div class="text-xl text-violet-700">⌁</div><p class="mt-2 text-sm font-bold text-slate-900">Skill insights</p><p class="mt-1 text-xs leading-5 text-slate-500">Matched and missing skills</p></div>
+          <div class="rounded-2xl border border-white bg-white/80 p-4"><div class="text-xl text-violet-700">✧</div><p class="mt-2 text-sm font-bold text-slate-900">AI guidance</p><p class="mt-1 text-xs leading-5 text-slate-500">Career paths and role analysis</p></div>
+        </div>
+      </section>
+      <section class="glass rounded-[28px] p-6 sm:p-8">
+        <div class="mb-7 flex items-start justify-between gap-4"><div><p class="text-xs font-bold uppercase tracking-[.16em] text-violet-700">Start your analysis</p><h2 class="mt-2 text-2xl font-extrabold text-slate-950">Build your resume report</h2><p class="mt-1 text-sm text-slate-500">Add your resume and choose how to compare it.</p></div><span class="rounded-xl bg-violet-50 px-3 py-2 text-xs font-bold text-violet-700">PDF · Max 10 MB</span></div>
+        <form id="analyzeForm" action="{{ url_for('analyze') }}" method="post" enctype="multipart/form-data" class="space-y-5">
+          <div><label for="resume" class="mb-2 block text-sm font-bold text-slate-800">1. Upload your resume</label><label for="resume" id="dropzone" class="dropzone flex cursor-pointer flex-col items-center rounded-2xl px-5 py-7 text-center"><span class="grid h-12 w-12 place-items-center rounded-2xl bg-violet-100 text-2xl text-violet-700">↑</span><span class="mt-3 text-sm font-bold text-slate-800" id="fileLabel">Choose a PDF or drag it here</span><span class="mt-1 text-xs text-slate-500">Text-based PDF supported · 10 MB maximum</span><input id="resume" name="resume" type="file" accept=".pdf,application/pdf" required class="sr-only"></label></div>
+          <div><label for="job_description" class="mb-2 block text-sm font-bold text-slate-800">2. Paste a job description <span class="font-normal text-slate-400">(or enter an AI job role below)</span></label><textarea id="job_description" name="job_description" rows="5" placeholder="Paste the job description, responsibilities and required skills..." class="field w-full resize-y rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm leading-6 text-slate-700"></textarea><div class="mt-1 text-right text-xs text-slate-400"><span id="charCount">0</span> characters</div></div>
+          <div class="rounded-2xl border border-violet-100 bg-violet-50/60 p-4"><div class="flex items-center justify-between gap-3"><label for="role_title" class="text-sm font-bold text-slate-800">3. Explore a specific job role with AI</label><span class="rounded-full bg-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-violet-700">Optional</span></div><input id="role_title" name="role_title" maxlength="100" placeholder="e.g. Cybersecurity Analyst, Python Developer" class="field mt-3 w-full rounded-xl border border-violet-100 bg-white px-4 py-3 text-sm text-slate-700"><label class="mt-3 flex cursor-pointer items-start gap-2 text-xs leading-5 text-slate-600"><input type="checkbox" name="gemini_consent" value="yes" class="mt-1 accent-violet-700"><span>I consent to sending extracted resume text to Google Gemini to generate the requested role analysis and AI career recommendations. Avoid uploading sensitive information you do not want processed.</span></label></div>
+          <button id="submitBtn" type="submit" class="primary inline-flex w-full items-center justify-center gap-2 rounded-xl px-6 py-4 text-sm font-bold text-white transition hover:-translate-y-0.5 hover:brightness-105">Analyze my resume <span>→</span></button>
+          <p class="text-center text-[11px] leading-5 text-slate-400">Your results are decision-support indicators. The semantic match is not a hiring probability or validated ATS score.</p>
+        </form>
+      </section>
+    </div>
+    <section id="how-it-works" class="mt-14"><div class="text-center"><p class="text-xs font-bold uppercase tracking-[.16em] text-violet-700">A clear process</p><h2 class="mt-2 text-2xl font-extrabold text-slate-950">From resume to actionable insights</h2></div><div class="mt-6 grid gap-4 md:grid-cols-3"><article class="glass rounded-2xl p-5"><span class="text-xs font-bold text-violet-700">01 / UPLOAD</span><h3 class="mt-3 font-bold text-slate-900">Add your resume</h3><p class="mt-2 text-sm leading-6 text-slate-500">Upload a text-based PDF. The system extracts the readable content for analysis.</p></article><article class="glass rounded-2xl p-5"><span class="text-xs font-bold text-violet-700">02 / COMPARE</span><h3 class="mt-3 font-bold text-slate-900">Compare with a role</h3><p class="mt-2 text-sm leading-6 text-slate-500">Review semantic similarity, skill overlap, resume quality and evidence snippets.</p></article><article class="glass rounded-2xl p-5"><span class="text-xs font-bold text-violet-700">03 / IMPROVE</span><h3 class="mt-3 font-bold text-slate-900">Plan your next steps</h3><p class="mt-2 text-sm leading-6 text-slate-500">Explore skill gaps, AI role suggestions and downloadable analysis reports.</p></article></div></section>
+    <footer class="mt-12 border-t border-slate-200/80 pt-6 text-center text-xs text-slate-400">ResumeIQ · AI Resume Analyzer · Human review remains essential.</footer>
+  </main>
+<script>
+const fileInput=document.getElementById('resume'),fileLabel=document.getElementById('fileLabel'),drop=document.getElementById('dropzone');
+fileInput.addEventListener('change',()=>{fileLabel.textContent=fileInput.files[0]?fileInput.files[0].name:'Choose a PDF or drag it here';});
+['dragenter','dragover'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('drag');}));
+['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('drag');}));
+drop.addEventListener('drop',ev=>{if(ev.dataTransfer.files.length){const f=ev.dataTransfer.files[0];if(!f.name.toLowerCase().endsWith('.pdf')){alert('Only PDF files are supported. Please choose a PDF resume.');fileInput.value='';fileLabel.textContent='Choose a PDF or drag it here';return;}fileInput.files=ev.dataTransfer.files;fileLabel.textContent=f.name;}});
+document.getElementById('job_description').addEventListener('input',e=>document.getElementById('charCount').textContent=e.target.value.length);
+document.getElementById('analyzeForm').addEventListener('submit',e=>{
+  const file=fileInput.files[0],jd=document.getElementById('job_description').value.trim(),role=document.getElementById('role_title').value.trim(),consent=document.querySelector('[name="gemini_consent"]').checked;
+  if(!file){e.preventDefault();alert('Please upload your resume PDF before starting the analysis.');return;}
+  if(!file.name.toLowerCase().endsWith('.pdf')){e.preventDefault();alert('Only PDF files are supported. Please choose a PDF resume.');return;}
+  if(!jd&&!role){e.preventDefault();alert('Please enter a job description or a job role title before analysis.');return;}
+  if(role&&!consent){e.preventDefault();alert('Please provide consent before requesting Gemini role analysis.');return;}
+  const btn=document.getElementById('submitBtn');btn.disabled=true;btn.textContent='Analyzing your resume…';
+});
+</script>
+</body></html>

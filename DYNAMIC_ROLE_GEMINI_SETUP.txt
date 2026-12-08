@@ -1,0 +1,36 @@
+AI RESUME ANALYZER — DYNAMIC JOB ROLE ANALYSIS (GEMINI)
+
+Files to replace:
+1. app.py
+2. utils.py
+3. templates/result.html (rename included result.html to result.html)
+
+This update adds an "Explore any job role" form. A user can enter an arbitrary role title. The server sends the role title and extracted resume text to Gemini 2.5 Flash, receives a structured role profile, then uses the existing SentenceTransformer model to calculate semantic similarity and the existing configured skill vocabulary to identify matched/missing skills. The custom role analysis is also added to the PDF report.
+
+SETUP — GEMINI API KEY
+1. Create an API key in Google AI Studio: https://aistudio.google.com/app/apikey
+2. Set it as an environment variable named GEMINI_API_KEY. Never put the key in app.py, HTML, GitHub, or a public repository.
+
+Windows PowerShell (current terminal only):
+$env:GEMINI_API_KEY="YOUR_API_KEY"
+python app.py
+
+For Render:
+Dashboard -> your Web Service -> Environment -> Add Environment Variable
+Key: GEMINI_API_KEY
+Value: your actual key
+Save changes and redeploy.
+
+The implementation uses Python's standard-library urllib; no extra Python package is required. Model endpoint: Gemini 2.5 Flash generateContent.
+
+PRIVACY: Custom role analysis sends extracted resume text to Google's Gemini API. Tell users before they submit a role query, obtain appropriate consent, and update your privacy notice. Do not send resumes without a lawful basis/consent. Keep the API key server-side.
+
+FALLBACK: If the key is missing, quota is exhausted, or Gemini is unreachable, the standard analysis and static role recommendations remain available and the page displays an error. It does not pretend to have dynamically analyzed the requested role.
+
+LIMITATIONS:
+- Gemini-generated role profiles can be inaccurate or vary by company, geography and seniority.
+- The match percentage is cosine similarity, not ATS score, hiring probability or qualification.
+- Skill matching still uses the application's configured skill dictionary; unknown skills may not be recognized.
+- The current standard model score is unchanged.
+
+TESTING: Python syntax checks and local mock tests should be run after replacing files. A real Gemini request requires a valid API key and network access.

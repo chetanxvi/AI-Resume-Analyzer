@@ -1,0 +1,19 @@
+# Python environments
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# API keys and secrets
+.env
+.env.*
+
+# Personal resumes and uploads
+instance/
+static/uploads/
+sample_resume.pdf
+
+# Evaluation data (review before publishing)
+resume_match_evaluation.csv
+resume_match_evaluation_results.csv

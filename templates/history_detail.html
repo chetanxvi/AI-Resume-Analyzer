@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>History Record</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-50 px-4 py-8 text-slate-800">
+<main class="mx-auto max-w-3xl">
+  <a href="{{ url_for('history') }}" class="text-sm font-semibold text-blue-700 hover:underline">← Back to history</a>
+  <section class="mt-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+    <p class="text-xs font-bold uppercase tracking-widest text-blue-700">Saved analysis</p>
+    <h1 class="mt-2 text-2xl font-extrabold">{{ record["analysis_type"] }}</h1>
+    <dl class="mt-5 grid gap-4 border-b border-slate-100 pb-5 sm:grid-cols-2">
+      <div><dt class="text-xs text-slate-500">Resume filename</dt><dd class="mt-1 font-semibold">{{ record["resume_filename"] }}</dd></div>
+      <div><dt class="text-xs text-slate-500">Date</dt><dd class="mt-1 font-semibold">{{ record["created_at"] }}</dd></div>
+      <div><dt class="text-xs text-slate-500">Top similarity score</dt><dd class="mt-1 text-xl font-extrabold text-blue-800">{% if record["primary_score"] is not none %}{{ "%.2f"|format(record["primary_score"]) }}%{% else %}—{% endif %}</dd></div>
+    </dl>
+    {% if summary.jobs is defined %}
+      <h2 class="mt-6 font-bold">Ranked job comparison</h2>
+      <div class="mt-3 space-y-3">
+      {% for job in summary.jobs %}
+        <div class="rounded-xl border border-slate-200 p-4">
+          <div class="flex justify-between gap-3"><span class="font-semibold">Rank #{{ job.rank }} — {{ job.label }}</span><strong class="text-blue-800">{{ job.match_score }}%</strong></div>
+          <p class="mt-1 text-xs text-slate-500">Skill coverage: {{ job.skill_coverage }}%</p>
+          <p class="mt-2 text-sm"><b>Matched:</b> {{ job.matched_skills|join(", ") if job.matched_skills else "None detected" }}</p>
+          <p class="mt-1 text-sm"><b>Missing:</b> {{ job.missing_skills|join(", ") if job.missing_skills else "None detected" }}</p>
+        </div>
+      {% endfor %}
+      </div>
+    {% else %}
+      <h2 class="mt-6 font-bold">Analysis summary</h2>
+      <div class="mt-3 space-y-3 text-sm">
+        <p><b>Resume quality indicator:</b> {{ summary.resume_quality_score }}/100</p>
+        <p><b>Matched skills:</b> {{ summary.matched_skills|join(", ") if summary.matched_skills else "None detected" }}</p>
+        <p><b>Missing skills:</b> {{ summary.missing_skills|join(", ") if summary.missing_skills else "None detected" }}</p>
+      </div>
+    {% endif %}
+    <form class="mt-8 border-t border-slate-100 pt-5" method="post" action="{{ url_for('delete_history_record', record_id=record['id']) }}" onsubmit="return confirm('Delete this history record?');">
+      <button class="rounded-lg border border-rose-200 px-4 py-2 text-sm font-bold text-rose-700 hover:bg-rose-50">Delete this record</button>
+    </form>
+  </section>
+  <p class="mt-4 text-xs text-slate-500">Scores are similarity indicators and heuristic checks, not hiring probabilities or validated ATS ratings.</p>
+</main>
+</body>
+</html>

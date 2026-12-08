@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analysis History</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>body{background:linear-gradient(135deg,#eff6ff,#f8fafc 55%,#eef2ff)}</style>
+</head>
+<body class="min-h-screen px-4 py-8 text-slate-800 sm:px-8">
+<main class="mx-auto max-w-5xl">
+  <header class="mb-8 flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <p class="text-xs font-bold uppercase tracking-[.18em] text-blue-700">Saved records</p>
+      <h1 class="mt-2 text-3xl font-extrabold text-slate-950">Analysis History</h1>
+      <p class="mt-2 text-sm text-slate-600">Previous single-resume analyses and multi-job comparisons saved in your local SQLite database.</p>
+    </div>
+    <a href="{{ url_for('index') }}" class="rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white hover:bg-blue-800">Back to analyzer</a>
+  </header>
+
+  <section class="overflow-hidden rounded-2xl border border-white bg-white shadow-xl shadow-blue-900/5">
+    {% if records %}
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5">
+      <p class="text-sm font-semibold text-slate-600">{{ records|length }} most recent record(s), maximum 100 shown</p>
+      <form method="post" action="{{ url_for('clear_history') }}" onsubmit="return confirm('Delete all saved history records? This cannot be undone.');">
+        <button class="rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50">Clear all history</button>
+      </form>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[650px] text-left text-sm">
+        <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+          <tr><th class="px-5 py-4">Date</th><th class="px-5 py-4">Resume file</th><th class="px-5 py-4">Analysis type</th><th class="px-5 py-4">Top score</th><th class="px-5 py-4">Action</th></tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for record in records %}
+          <tr class="hover:bg-blue-50/40">
+            <td class="whitespace-nowrap px-5 py-4 text-slate-600">{{ record["created_at"] }}</td>
+            <td class="max-w-[220px] truncate px-5 py-4 font-semibold text-slate-800">{{ record["resume_filename"] }}</td>
+            <td class="px-5 py-4 text-slate-600">{{ record["analysis_type"] }}</td>
+            <td class="px-5 py-4 font-bold text-blue-800">{% if record["primary_score"] is not none %}{{ "%.2f"|format(record["primary_score"]) }}%{% else %}—{% endif %}</td>
+            <td class="px-5 py-4"><a class="font-bold text-blue-700 hover:underline" href="{{ url_for('history_detail', record_id=record['id']) }}">View details</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="p-12 text-center">
+      <div class="text-4xl">—</div>
+      <h2 class="mt-3 text-lg font-bold text-slate-900">No saved analyses yet</h2>
+      <p class="mt-2 text-sm text-slate-500">Run a resume analysis or compare job descriptions. New records will appear here.</p>
+      <a href="{{ url_for('index') }}" class="mt-5 inline-block rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white">Start analyzing</a>
+    </div>
+    {% endif %}
+  </section>
+  <p class="mt-5 text-xs leading-5 text-slate-500">Privacy note: this history stores the resume filename and summary metrics, not the uploaded PDF or full resume text. Records are stored locally in <code>instance/resume_history.db</code>.</p>
+</main>
+</body>
+</html>
